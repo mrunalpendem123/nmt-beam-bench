@@ -6,6 +6,9 @@ on:
       reps:
         description: JSON list, one job per entry per machine
         default: '[1,2,3]'
+      branches:
+        description: JSON list of fabric branches
+        default: '["temp-11739","temp-12032"]'
 
 permissions:
   contents: read
@@ -17,10 +20,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022]
         cc: [default]
-        include:
-          - { os: ubuntu-24.04, branch: temp-11739, rep: 1, cc: clang }
-          - { os: ubuntu-24.04, branch: temp-12032, rep: 1, cc: clang }
-        branch: [temp-11739, temp-12032]
+        branch: ${{ fromJSON(inputs.branches || '["temp-11739","temp-12032"]') }}
         rep: ${{ fromJSON(inputs.reps || '[1,2,3]') }}
     runs-on: ${{ matrix.os }}
     env:
@@ -41,7 +41,7 @@ jobs:
           git -C fabric checkout -q FETCH_HEAD
           git -C fabric log -1 --format='%H %s'
           cp -r fabric fabric-fixed
-          p=fabric; [ "${{ matrix.branch }}" = temp-12032 ] && p=fabric-12032
+          p=fabric; [ "${{ matrix.branch }}" = temp-12032 ] && p=fabric-12032; [ "${{ matrix.branch }}" = temp-12429 ] && p=fabric-12429
           git -C fabric apply "$PWD/patches/$p-test-only.patch"
           git -C fabric-fixed apply "$PWD/patches/$p-fix-and-test.patch"
       - name: build and run (test only, expect FAIL on x86 with AVX2)

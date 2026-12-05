@@ -3,8 +3,14 @@ name: check
 on:
   workflow_dispatch:
     inputs:
+      fabric_ref:
+        description: qvac-fabric-llm.cpp commit to build ggml from
+        default: 72f6dfa65c04401ea68d9414488e2af8d00545a9
       ggml_patch:
         default: ggml-x86-repack-vzeroupper.patch
+      reps:
+        description: JSON list, one job per entry per machine
+        default: '[1]'
 
 permissions:
   contents: read
@@ -15,6 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
+        rep: ${{ fromJSON(inputs.reps || '[1]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
@@ -24,7 +31,7 @@ jobs:
       - name: ggml source
         run: |
           git init -q fabric
-          for i in 1 2 3 4 5; do git -C fabric fetch -q --depth 1 https://github.com/tetherto/qvac-fabric-llm.cpp 72f6dfa65c04401ea68d9414488e2af8d00545a9 && break; sleep $((i*10)); done
+          for i in 1 2 3 4 5; do git -C fabric fetch -q --depth 1 https://github.com/tetherto/qvac-fabric-llm.cpp ${{ inputs.fabric_ref || '72f6dfa65c04401ea68d9414488e2af8d00545a9' }} && break; sleep $((i*10)); done
           git -C fabric checkout -q FETCH_HEAD
           if [ "${{ inputs.ggml_patch }}" != none ]; then git -C fabric apply "$PWD/patches/${{ inputs.ggml_patch }}"; fi
       - name: deps (macOS)
@@ -39,5 +46,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: check-${{ matrix.os }}
+          name: check-${{ matrix.os }}-${{ matrix.rep }}
           path: results
